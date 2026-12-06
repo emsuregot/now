@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Now | jeffnet</title>
+  <meta name="description" content="What Juman is up to right now.">
+  <link rel="canonical" href="https://jeffnet.blog/index.html#/now">
+  <meta http-equiv="refresh" content="1; url=https://jeffnet.blog/index.html#/now">
+  <style>
+    body { margin: 0; display: grid; min-height: 100vh; place-items: center; background: #fcfcfb; color: #6b6b68; font: 1.0625rem/1.6 Georgia, serif; }
+    @media (prefers-color-scheme: dark) { body { background: #1b1b1a; color: #9a9a95; } }
+    a { color: inherit; }
+  </style>
+  <script>
+    // now.jeffnet.blog           -> jeffnet.blog/#/now
+    // now.jeffnet.blog/#some-id  -> jeffnet.blog/#/now/some-id  (a single Now entry)
+    (function () {
+      var id = decodeURIComponent(location.hash.replace(/^#\/?/, "")).trim();
+      var target = "https://jeffnet.blog/index.html#/now" + (id ? "/" + encodeURIComponent(id) : "");
+
+      location.replace(target);
+    })();
+  </script>
+</head>
+<body>
+  <p>Taking you to <a href="https://jeffnet.blog/index.html#/now">jeffnet.blog/now</a>…</p>
+</body>
+</html>
