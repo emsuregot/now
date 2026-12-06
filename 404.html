@@ -5,25 +5,261 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Now | jeffnet</title>
   <meta name="description" content="What Juman is up to right now.">
-  <link rel="canonical" href="https://jeffnet.blog/index.html#/now">
-  <meta http-equiv="refresh" content="1; url=https://jeffnet.blog/index.html#/now">
+  <link rel="canonical" href="https://now.jeffnet.blog/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
   <style>
-    body { margin: 0; display: grid; min-height: 100vh; place-items: center; background: #fcfcfb; color: #6b6b68; font: 1.0625rem/1.6 Georgia, serif; }
-    @media (prefers-color-scheme: dark) { body { background: #1b1b1a; color: #9a9a95; } }
-    a { color: inherit; }
+    :root { --bg: #fcfcfb; --text: #222; --muted: #6b6b68; --border: #e4e4e0; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1b1b1a; --text: #e8e8e5; --muted: #9a9a95; --border: #333331; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1.125rem/1.7 "Source Serif 4", Georgia, serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 640px; margin: 0 auto; padding: 48px 24px 96px; overflow-wrap: anywhere; }
+    a { color: inherit; text-decoration-color: var(--border); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+    a:hover { text-decoration-color: currentColor; }
+    img { max-width: 100%; height: auto; border-radius: 4px; }
+    .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 48px; font-size: 1rem; }
+    .top a { color: var(--muted); text-decoration: none; }
+    .top a:hover { color: var(--text); text-decoration: underline; }
+    h1 { margin: 0 0 8px; font-size: 2.125rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+    .intro, .meta { color: var(--muted); font-size: 0.9375rem; }
+    .intro { margin: 0 0 4px; }
+    .meta { margin: 0 0 28px; }
+    .entry-title { margin: 36px 0 12px; font-size: 1.375rem; line-height: 1.3; font-weight: 600; }
+    h2, h3 { line-height: 1.3; font-weight: 600; }
+    h2 { margin: 2em 0 0.6em; font-size: 1.375rem; }
+    h3 { margin: 1.6em 0 0.5em; font-size: 1.1875rem; }
+    p, ul, ol { margin: 0 0 1.4em; }
+    li { margin-bottom: 0.3em; }
+    blockquote { margin: 1.6em 0; padding-left: 20px; border-left: 2px solid var(--border); color: var(--muted); font-style: italic; }
+    blockquote p { margin: 0; }
+    code { padding: 2px 5px; border-radius: 3px; background: var(--border); font: 0.875em ui-monospace, Menlo, Consolas, monospace; }
+    pre { overflow-x: auto; padding: 14px 16px; border: 1px solid var(--border); border-radius: 4px; }
+    pre code { padding: 0; background: none; }
+    .earlier { margin: 56px 0 16px; font-size: 1.25rem; font-weight: 600; }
+    details { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 4px; }
+    summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 12px 16px; cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary .name { font-weight: 600; }
+    summary .when { color: var(--muted); font-size: 0.875rem; }
+    details[open] summary { border-bottom: 1px solid var(--border); }
+    .body { padding: 20px 16px 0; }
+    details:target { border-color: var(--text); }
+    .foot { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9375rem; }
   </style>
-  <script>
-    // now.jeffnet.blog           -> jeffnet.blog/#/now
-    // now.jeffnet.blog/#some-id  -> jeffnet.blog/#/now/some-id  (a single Now entry)
-    (function () {
-      var id = decodeURIComponent(location.hash.replace(/^#\/?/, "")).trim();
-      var target = "https://jeffnet.blog/index.html#/now" + (id ? "/" + encodeURIComponent(id) : "");
-
-      location.replace(target);
-    })();
-  </script>
 </head>
 <body>
-  <p>Taking you to <a href="https://jeffnet.blog/index.html#/now">jeffnet.blog/now</a>…</p>
+  <main>
+    <nav class="top">
+      <a href="https://jeffnet.blog/">&larr; jeffnet.blog</a>
+      <a href="https://jeffnet.blog/index.html#/changelog">Changelog</a>
+    </nav>
+    <div id="app"></div>
+    <p class="foot">Part of <a href="https://jeffnet.blog/">jeffnet.blog</a> &middot; <a href="https://status.jeffnet.blog/">status</a></p>
+  </main>
+
+  <script src="now.js"></script>
+  <script>
+    var SITE = "https://jeffnet.blog/index.html";
+
+    function esc(text) {
+      return String(text).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function when(date, time) {
+      var d = new Date(date + "T00:00:00");
+
+      if (!date || isNaN(d.getTime())) { return date || ""; }
+
+      var text = d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+      if (/^\d{1,2}:\d{2}$/.test(time || "")) {
+        var t = new Date(date + "T" + time.padStart(5, "0") + ":00");
+
+        if (!isNaN(t.getTime())) { text += ", " + t.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }); }
+      }
+
+      return text;
+    }
+
+    function stamp(entry) {
+      return String(entry.date || "") + " " + (/^\d{1,2}:\d{2}$/.test(entry.time || "") ? entry.time.padStart(5, "0") : "00:00");
+    }
+
+    // Links to blog pages (#/music) go to jeffnet.blog. Links to Now itself stay here.
+    function fixLink(url) {
+      url = url.trim();
+
+      if (/^javascript:|^data:|^vbscript:/i.test(url.replace(/[\u0000- ]/g, ""))) { return "#"; }
+
+      var now = url.match(/^#\/now\/?(.*)$/);
+
+      if (now) { return now[1] ? "#" + now[1] : "#"; }
+      if (/^#\//.test(url)) { return SITE + url; }
+      if (/^(posts\/|images\/)/.test(url)) { return "https://jeffnet.blog/" + url; }
+
+      return url;
+    }
+
+    function inline(text) {
+      var saved = [];
+
+      function keep(html) { saved.push(html); return "\u0000" + (saved.length - 1) + "\u0000"; }
+
+      var out = text.replace(/`([^`]+)`/g, function (m, code) { return keep("<code>" + esc(code) + "</code>"); });
+
+      out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, url) {
+        return keep('<img src="' + esc(fixLink(url).replace(/^#\/.*/, "")) + '" alt="' + esc(alt) + '" loading="lazy">');
+      });
+      out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, label, url) {
+        var href = fixLink(url);
+        var outside = /^https?:/i.test(href) && href.indexOf("https://now.jeffnet.blog") !== 0;
+
+        return keep('<a href="' + esc(href) + '"' + (outside ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + esc(label) + "</a>");
+      });
+      out = out.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, function (url) {
+        return keep('<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url) + "</a>");
+      });
+
+      out = esc(out).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");
+
+      return out.replace(/\u0000(\d+)\u0000/g, function (m, i) { return saved[Number(i)]; });
+    }
+
+    function markdown(text) {
+      var lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+      var out = [];
+      var i = 0;
+      var startOfBlock = /^(```|#{1,3}\s|>|---+\s*$|\s*[-*]\s+|\s*\d+[.)]\s+)/;
+
+      while (i < lines.length) {
+        var line = lines[i];
+
+        if (!line.trim()) { i++; continue; }
+
+        if (/^```/.test(line)) {
+          var code = [];
+
+          i++;
+          while (i < lines.length && !/^```/.test(lines[i])) { code.push(lines[i]); i++; }
+          i++;
+          out.push("<pre><code>" + esc(code.join("\n")) + "</code></pre>");
+          continue;
+        }
+
+        var heading = line.match(/^(#{1,3})\s+(.*)$/);
+
+        if (heading) {
+          var level = Math.max(2, heading[1].length + 1);
+
+          out.push("<h" + level + ">" + inline(heading[2]) + "</h" + level + ">");
+          i++;
+          continue;
+        }
+
+        if (/^---+\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+
+        // A line that is only a picture address shows the picture.
+        if (/^\s*https?:\/\/\S+\.(png|jpe?g|gif|webp|avif)(\?\S*)?\s*$/i.test(line)) {
+          out.push('<p><img src="' + esc(line.trim()) + '" alt="" loading="lazy"></p>');
+          i++;
+          continue;
+        }
+
+        if (/^>\s?/.test(line)) {
+          var quote = [];
+
+          while (i < lines.length && /^>\s?/.test(lines[i])) { quote.push(lines[i].replace(/^>\s?/, "")); i++; }
+          out.push("<blockquote><p>" + quote.map(inline).join("<br>") + "</p></blockquote>");
+          continue;
+        }
+
+        if (/^\s*[-*]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
+          var ordered = /^\s*\d+[.)]\s+/.test(line);
+          var marker = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*]\s+/;
+          var items = [];
+
+          while (i < lines.length && marker.test(lines[i])) { items.push("<li>" + inline(lines[i].replace(marker, "")) + "</li>"); i++; }
+          out.push((ordered ? "<ol>" : "<ul>") + items.join("") + (ordered ? "</ol>" : "</ul>"));
+          continue;
+        }
+
+        var paragraph = [];
+
+        while (i < lines.length && lines[i].trim() && !startOfBlock.test(lines[i]) && !/^\s*https?:\/\/\S+\.(png|jpe?g|gif|webp|avif)(\?\S*)?\s*$/i.test(lines[i])) {
+          paragraph.push(lines[i]);
+          i++;
+        }
+
+        out.push("<p>" + paragraph.map(inline).join("<br>") + "</p>");
+      }
+
+      return out.join("\n");
+    }
+
+    function ids(entries) {
+      var used = {};
+
+      return entries.map(function (entry) {
+        var base = entry.id || entry.date || "entry";
+        var id = base;
+        var n = 2;
+
+        while (used[id]) { id = base + "-" + n; n++; }
+        used[id] = true;
+
+        return { entry: entry, id: id };
+      });
+    }
+
+    function render() {
+      var settings = typeof nowPageSettings === "undefined" ? {} : nowPageSettings;
+      var list = (typeof nowFeed === "undefined" || !Array.isArray(nowFeed.entries) ? [] : nowFeed.entries).filter(Boolean)
+        .map(function (entry, index) { return { entry: entry, index: index }; })
+        .sort(function (a, b) { return stamp(a.entry) === stamp(b.entry) ? a.index - b.index : stamp(a.entry) < stamp(b.entry) ? 1 : -1; })
+        .map(function (item) { return item.entry; });
+      var all = ids(list);
+      var app = document.getElementById("app");
+
+      if (!all.length) {
+        app.innerHTML = "<h1>" + esc(settings.title || "Now") + "</h1><p class=\"intro\">Nothing here yet.</p>";
+        return;
+      }
+
+      var latest = all[0];
+      var older = all.slice(1);
+
+      app.innerHTML =
+        "<h1>" + esc(settings.title || "Now") + "</h1>" +
+        (settings.intro ? '<p class="intro">' + esc(settings.intro) + "</p>" : "") +
+        '<p class="meta">Updated ' + esc(when(latest.entry.date, latest.entry.time)) + "</p>" +
+        (latest.entry.title ? '<h2 class="entry-title" style="margin-top:0">' + esc(latest.entry.title) + "</h2>" : "") +
+        '<div id="' + esc(latest.id) + '">' + markdown(latest.entry.body) + "</div>" +
+        (older.length ? '<p class="earlier">Earlier</p>' + older.map(function (item) {
+          return '<details id="' + esc(item.id) + '"><summary><span class="name">' + esc(item.entry.title || "What I was up to") + "</span>" +
+            '<span class="when">' + esc(when(item.entry.date, item.entry.time)) + '</span></summary><div class="body">' + markdown(item.entry.body) + "</div></details>";
+        }).join("") : "");
+
+      openFromHash();
+    }
+
+    // now.jeffnet.blog/#some-id opens that older entry and scrolls to it.
+    function openFromHash() {
+      var id = decodeURIComponent(location.hash.replace(/^#/, ""));
+
+      if (!id) { return; }
+
+      var box = document.getElementById(id);
+
+      if (box) {
+        if (box.tagName === "DETAILS") { box.open = true; }
+        box.scrollIntoView();
+      }
+    }
+
+    window.addEventListener("hashchange", openFromHash);
+    render();
+  </script>
 </body>
 </html>
