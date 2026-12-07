@@ -22,8 +22,16 @@ const nowPageSettings = {
 const nowFeed = {
   page: "now",
   title: "Now",
-  updated: "2026-12-03",
+  updated: "2026-12-07",
   entries: [
+    {
+      date: "2026-12-07",
+      time: "11:03",
+      title: "watching movies",
+      id: "watching-movies",
+      body: `Watching a movie called **Project X**. 
+- I will get my camrecorder by tmrw so yes, hell exciteddd`
+    },
     {
       date: "2026-12-03",
       time: "14:33",
