@@ -22,14 +22,21 @@ const nowPageSettings = {
 const nowFeed = {
   page: "now",
   title: "Now",
-  updated: "2026-12-01",
+  updated: "2026-12-07",
   entries: [
+    {
+      date: "2026-12-07",
+      time: "11:02",
+      title: "test",
+      body: `Writing blogs and making it more smoother.`
+    },
     {
       date: "2026-12-03",
       time: "14:33",
       title: "idle",
       id: "idle",
-      body: `Writing blogs and making it more smoother.`},
+      body: `Writing blogs and making it more smoother.`
+    },
     {
       date: "2026-12-01",
       time: "11:40",
