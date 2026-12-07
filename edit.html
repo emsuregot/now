@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Edit Now</title>
+  <style>
+    :root { --bg:#fcfcfb; --text:#222; --muted:#6b6b68; --border:#d8d8d3; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#1b1b1a; --text:#e8e8e5; --muted:#9a9a95; --border:#3a3a37; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, sans-serif; }
+    main { max-width:720px; margin:0 auto; padding:32px 20px 80px; }
+    h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.1rem; margin:32px 0 10px; }
+    p.muted, .muted { color:var(--muted); font-size:.875rem; }
+    label { display:block; margin:12px 0 4px; font-size:.875rem; color:var(--muted); }
+    input, textarea { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:4px; background:transparent; color:inherit; font:inherit; }
+    textarea { min-height:280px; font:14px/1.5 ui-monospace, Menlo, Consolas, monospace; resize:vertical; }
+    .row { display:flex; gap:12px; } .row > div { flex:1; }
+    button { padding:9px 16px; border:1px solid var(--text); border-radius:4px; background:var(--text); color:var(--bg); font:inherit; cursor:pointer; }
+    button.ghost { background:transparent; color:var(--text); border-color:var(--border); }
+    button:disabled { opacity:.5; cursor:wait; }
+    .bar { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
+    .entry { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--border); }
+    .entry small { color:var(--muted); display:block; }
+    .entry button { padding:5px 10px; font-size:.8125rem; }
+    #msg { margin-top:14px; min-height:1.4em; font-size:.9375rem; }
+    .err { color:#c0392b; } .ok { color:#2e8b57; }
+    a { color:inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Edit Now</h1>
+  <p class="muted"><a href="index.html">&larr; back to the Now page</a></p>
+
+  <div id="login">
+    <label for="token">GitHub token (needs access to this repo, Contents: read &amp; write)</label>
+    <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
+    <label for="repo">Repository</label>
+    <input id="repo" value="emsuregot/now">
+    <div class="bar"><button id="connect" type="button">Connect</button></div>
+    <p class="muted">The token is kept only in this browser. The same one your blog editor uses will work if it can access this repo.</p>
+  </div>
+
+  <div id="editor" hidden>
+    <h2 id="formTitle">New entry</h2>
+    <div class="row">
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <div><label for="time">Time (optional)</label><input id="time" type="time"></div>
+    </div>
+    <label for="title">Title (optional, shown on older entries)</label>
+    <input id="title">
+    <label for="id">Link name (optional, like exam-season)</label>
+    <input id="id">
+    <label for="body">Text. ## headings, - bullets, [links](https://...), images by address</label>
+    <textarea id="body"></textarea>
+    <div class="bar">
+      <button id="save" type="button">Save to GitHub</button>
+      <button id="reset" class="ghost" type="button">Start a new entry</button>
+    </div>
+    <div id="msg"></div>
+
+    <h2>Entries</h2>
+    <div id="list"></div>
+    <p class="bar"><button id="logout" class="ghost" type="button">Forget token</button></p>
+  </div>
+</main>
+
+<script>
+  var FILE = "now.js", $ = function (id) { return document.getElementById(id); };
+  var repo, token, sha, header, settings, feed, editing = -1;
+
+  function store(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function say(text, cls) { $("msg").className = cls || ""; $("msg").textContent = text; }
+
+  function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({ Authorization: "Bearer " + token, Accept: "application/vnd.github+json" }, opts.headers || {});
+    return fetch("https://api.github.com/repos/" + repo + path, opts).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || r.status); return j; });
+    });
+  }
+  function b64decode(s) { var b = atob(s.replace(/\n/g, "")), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new TextDecoder().decode(a); }
+  function b64encode(s) { var a = new TextEncoder().encode(s), b = ""; for (var i = 0; i < a.length; i++) b += String.fromCharCode(a[i]); return btoa(b); }
+
+  function tpl(s) { return "`" + String(s).replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${") + "`"; }
+  function str(s) { return JSON.stringify(String(s)); }
+
+  function build() {
+    var out = header + "const nowPageSettings = {\n  title: " + str(settings.title || "Now") + ",\n  intro: " + str(settings.intro || "") + "\n};\n\n";
+    var newest = feed.entries.length ? feed.entries[0] : {};
+    out += "const nowFeed = {\n  page: " + str(feed.page || "now") + ",\n  title: " + str(feed.title || "Now") + ",\n  updated: " + str(newest.date || feed.updated || "") + ",\n  entries: [\n";
+    out += feed.entries.map(function (e) {
+      var f = ["      date: " + str(e.date)];
+      if (e.time) f.push("      time: " + str(e.time));
+      if (e.title) f.push("      title: " + str(e.title));
+      if (e.id) f.push("      id: " + str(e.id));
+      f.push("      body: " + tpl(e.body || ""));
+      return "    {\n" + f.join(",\n") + "\n    }";
+    }).join(",\n") + "\n  ]\n};\n";
+    return out;
+  }
+
+  function sortFeed() {
+    feed.entries.sort(function (a, b) {
+      var x = (a.date || "") + " " + (a.time || "00:00"), y = (b.date || "") + " " + (b.time || "00:00");
+      return x < y ? 1 : x > y ? -1 : 0;
+    });
+  }
+
+  function fetchData() {
+    return api("/contents/" + FILE).then(function (f) {
+      sha = f.sha;
+      var text = b64decode(f.content);
+      var cut = text.indexOf("const nowPageSettings");
+      header = cut > 0 ? text.slice(0, cut) : "";
+      var run = new Function(text + "\nreturn { s: typeof nowPageSettings === 'undefined' ? {} : nowPageSettings, f: nowFeed };")();
+      settings = run.s; feed = run.f; feed.entries = (feed.entries || []).filter(Boolean);
+      sortFeed();
+    });
+  }
+
+  function commit(message) {
+    return api("/contents/" + FILE, { method: "PUT", body: JSON.stringify({ message: message, content: b64encode(build()), sha: sha }) })
+      .then(function (r) { sha = r.content.sha; });
+  }
+
+  function renderList() {
+    $("list").innerHTML = "";
+    feed.entries.forEach(function (e, i) {
+      var row = document.createElement("div"); row.className = "entry";
+      var info = document.createElement("div");
+      info.innerHTML = "<strong></strong><small></small>";
+      info.firstChild.textContent = e.title || (e.body || "").split("\n")[0].slice(0, 60) || "(empty)";
+      info.lastChild.textContent = e.date + (e.time ? " " + e.time : "") + (i === 0 ? " (shown on top)" : "");
+      var btns = document.createElement("div");
+      var ed = document.createElement("button"); ed.className = "ghost"; ed.textContent = "Edit";
+      ed.onclick = function () { edit(i); };
+      var del = document.createElement("button"); del.className = "ghost"; del.textContent = "Delete";
+      del.onclick = function () { remove(i); };
+      btns.appendChild(ed); btns.appendChild(document.createTextNode(" ")); btns.appendChild(del);
+      row.appendChild(info); row.appendChild(btns); $("list").appendChild(row);
+    });
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function blank() {
+    editing = -1; var d = new Date();
+    $("formTitle").textContent = "New entry";
+    $("date").value = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    $("time").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    $("title").value = ""; $("id").value = ""; $("body").value = (feed.entries[0] && feed.entries[0].body) || "";
+    say("");
+  }
+  function edit(i) {
+    var e = feed.entries[i]; editing = i;
+    $("formTitle").textContent = "Editing entry";
+    $("date").value = e.date || ""; $("time").value = e.time || ""; $("title").value = e.title || "";
+    $("id").value = e.id || ""; $("body").value = e.body || "";
+    window.scrollTo(0, 0); say("");
+  }
+
+  function save() {
+    var entry = { date: $("date").value, time: $("time").value, title: $("title").value.trim(), id: $("id").value.trim().replace(/[^a-z0-9_-]/gi, "-"), body: $("body").value.replace(/\s+$/, "") };
+    if (!entry.date) { say("Pick a date.", "err"); return; }
+    if (!entry.body) { say("Write something first.", "err"); return; }
+    var wasNew = editing < 0;
+    if (wasNew) feed.entries.unshift(entry); else feed.entries[editing] = entry;
+    sortFeed(); $("save").disabled = true; say("Saving...");
+    commit((wasNew ? "Now: " : "Now (edit): ") + (entry.title || entry.date)).then(function () {
+      renderList(); if (wasNew) blank(); say("Saved. The page updates in about a minute.", "ok");
+    }).catch(function (e) { say("Could not save: " + e.message, "err"); fetchData().then(renderList); })
+      .then(function () { $("save").disabled = false; });
+  }
+
+  function remove(i) {
+    if (!confirm("Delete this entry?")) return;
+    feed.entries.splice(i, 1);
+    commit("Now: remove an entry").then(function () { renderList(); say("Deleted.", "ok"); })
+      .catch(function (e) { say("Could not delete: " + e.message, "err"); fetchData().then(renderList); });
+  }
+
+  function connect() {
+    token = $("token").value.trim(); repo = $("repo").value.trim();
+    if (!token) return;
+    $("connect").disabled = true;
+    fetchData().then(function () {
+      store("nowEditToken", token); store("nowEditRepo", repo);
+      $("login").hidden = true; $("editor").hidden = false; blank(); renderList();
+    }).catch(function (e) { alert("Could not connect: " + e.message); })
+      .then(function () { $("connect").disabled = false; });
+  }
+
+  $("token").value = load("nowEditToken"); $("repo").value = load("nowEditRepo") || "emsuregot/now";
+  $("connect").onclick = connect; $("save").onclick = save; $("reset").onclick = blank;
+  $("logout").onclick = function () { store("nowEditToken", null); location.reload(); };
+  if ($("token").value) connect();
+</script>
+</body>
+</html>
