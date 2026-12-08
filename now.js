@@ -22,8 +22,19 @@ const nowPageSettings = {
 const nowFeed = {
   page: "now",
   title: "Now",
-  updated: "2026-12-07",
+  updated: "2026-12-08",
   entries: [
+    {
+      date: "2026-12-08",
+      time: "10:36",
+      title: "Working on a weekly thing",
+      body: `I was thinking of doing a weekly something like a blog or an article or a story weekly. If anyone of you are reading, it means a lot!, say [hi to me](https://jeffnet.blog/#/contact).
+
+Please let me know what do you think.
+or drop your suggestions on the [discord](https://discord.gg/5DxXADgf2N) .
+
+peace.`
+    },
     {
       date: "2026-12-07",
       time: "11:03",
