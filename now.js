@@ -26,6 +26,14 @@ const nowFeed = {
   entries: [
     {
       date: "2026-12-11",
+      time: "23:42",
+      title: "added favicon",
+      body: `added favicon to the site. 
+
+read more : [favicon](https://notes.jeffnet.blog/biu443yh)`
+    },
+    {
+      date: "2026-12-11",
       time: "10:01",
       title: "notes",
       body: `i am adding one new notes thing where i can share my notes and also add more things to the blogs as it can redirect to the notes for some smaller explaination type.`
