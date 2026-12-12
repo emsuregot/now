@@ -22,8 +22,16 @@ const nowPageSettings = {
 const nowFeed = {
   page: "now",
   title: "Now",
-  updated: "2026-12-11",
+  updated: "2026-12-12",
   entries: [
+    {
+      date: "2026-12-12",
+      time: "21:46",
+      title: "improving the web",
+      body: `brainstorming ideas on how to improve the site and also studying a lot my exams are here 😭
+
+you can see the pre-release ideas here : [ideas](https://notes.jeffnet.blog/ubuvhc6y)`
+    },
     {
       date: "2026-12-11",
       time: "23:42",
