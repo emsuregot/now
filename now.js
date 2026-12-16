@@ -22,8 +22,16 @@ const nowPageSettings = {
 const nowFeed = {
   page: "now",
   title: "Now",
-  updated: "2026-12-12",
+  updated: "2026-12-16",
   entries: [
+    {
+      date: "2026-12-16",
+      time: "22:05",
+      title: "busy for my exam dude",
+      body: `this fuckin whole week is just a pure mess. I will continue it after christmas probably and whats up with the doomsday plan bro?
+
+my [exam routine](https://notes.jeffnet.blog/r45q7h6y)`
+    },
     {
       date: "2026-12-12",
       time: "21:46",
